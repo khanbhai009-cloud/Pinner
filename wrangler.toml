@@ -7,10 +7,13 @@ compatibility_date = "2026-12-01"
 # hata deta hai. Secret type waise bhi deploy se nahi udta.
 keep_vars = true
 
-# Har 5 minute Worker jagta hai, NY time check karke sirf due slot par
-# Render ko call karta hai. Render ka kharcha sirf pin/feeder wake par.
+# PAUSED 18 Dec 2026: Make.com ka shared Pinterest app band hai
+# (401 InactiveConsumer, 15 Dec se), pin publish ho hi nahi sakta.
+# Slot chalane se sirf Render hours + image API kharch hoga aur slot
+# ledger me claim hoke jal jayega. Make fix ho jaye toh crons wapas
+# ["*/5 * * * *"] kar do.
 [triggers]
-crons = ["*/5 * * * *"]
+crons = []
 
 [vars]
 AUTOM_URL = "https://autom-a6tl.onrender.com"
