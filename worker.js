@@ -108,7 +108,65 @@ export default {
   },
 
   // Browser se kholo toh sirf ye dikhega — koi secret, koi trigger nahi.
-  async fetch() {
+  // /test-secret: turant secret test. Invalid slot_id bhejte hain; server
+  // pehle secret check karta hai, fir slot — sahi secret = 400
+  // invalid_slot, galat/khaali = 401. Pin post NAHI hota, ledger claim
+  // NAHI hota. Secret ki value kabhi return nahi hoti, sirf length.
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname === "/test-secret") {
+      const plain = { "Content-Type": "text/plain; charset=utf-8" };
+      const secret = env.RUN_SLOT_SECRET || "";
+      if (!secret) {
+        return new Response(
+          "FAIL: Worker me RUN_SLOT_SECRET hai hi nahi. Cloudflare pinner Settings -> Variables and Secrets me dalo (Build variables me nahi), fir Deploy dabao.",
+          { status: 200, headers: plain }
+        );
+      }
+      if (!env.AUTOM_URL) {
+        return new Response("FAIL: Worker me AUTOM_URL hai hi nahi.", {
+          status: 200,
+          headers: plain,
+        });
+      }
+      try {
+        const resp = await fetch(
+          env.AUTOM_URL.replace(/\/$/, "") + "/run-slot",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Run-Secret": secret,
+            },
+            body: JSON.stringify({ slot_id: "test" }),
+          }
+        );
+        const text = await resp.text();
+        let verdict;
+        if (resp.status === 400) {
+          verdict =
+            "PASS: secret match ho gaya. Agla slot pin bhejega (test me pin post nahi hua, ye sahi hai).";
+        } else if (resp.status === 401) {
+          verdict =
+            "FAIL: Worker secret bhej raha hai lekin Render se match nahi ho raha. Dono jagah ek hi nayi value reset karo.";
+        } else {
+          verdict = "Render ne status " + resp.status + " diya.";
+        }
+        return new Response(
+          verdict +
+            "\nWorker secret length: " +
+            secret.trim().length +
+            "\nRender jawab: " +
+            text.slice(0, 200),
+          { status: 200, headers: plain }
+        );
+      } catch (e) {
+        return new Response("FAIL: Render tak call nahi gayi: " + String(e), {
+          status: 200,
+          headers: plain,
+        });
+      }
+    }
     return new Response("pinteresto wake-on-pin trigger: cron only", {
       status: 200,
     });
