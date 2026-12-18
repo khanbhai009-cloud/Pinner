@@ -1,6 +1,11 @@
-name = "pinteresto-wake-on-pin"
+name = "pinner"
 main = "worker.js"
 compatibility_date = "2026-12-01"
+
+# Dashboard se dale gaye variables deploy par NA udein. Iske bina har
+# Git deploy dashboard wala RUN_SLOT_SECRET (plain Variable type ho toh)
+# hata deta hai. Secret type waise bhi deploy se nahi udta.
+keep_vars = true
 
 # Har 5 minute Worker jagta hai, NY time check karke sirf due slot par
 # Render ko call karta hai. Render ka kharcha sirf pin/feeder wake par.
